@@ -1,9 +1,54 @@
+#include <stdint.h>
 #include "drivers/uart.h"
 #include "kernel/exceptions.h"
+#include "kernel/gic.h"
 #include "kernel/heap.h"
 #include "kernel/mmu.h"
-#include "kernel/gic.h"
+#include "kernel/scheduler.h"
 #include "kernel/timer.h"
+
+static void kprint_uint_inline(uint32_t n)
+    {
+    char buf[12];
+    int pos = 11;
+    buf[pos] = '\0';
+    if(n == 0)
+        {
+        buf[--pos] = '0';
+        }
+    
+    while(n > 0)
+        {
+        buf[--pos] = '0' + (n % 10);
+        n /= 10;
+        }
+
+    kprint(&buf[pos]);
+    }
+
+static void task_a(void)
+    {
+    uint32_t count = 0;
+    while(1)
+        {
+        kprint("[task A] count = ");
+        kprint_uint_inline(count++);
+        kprint("\n");
+        scheduler_yield();
+        }
+    }
+
+static void task_b(void)
+    {
+    uint32_t count = 0;
+    while(1)
+        {
+        kprint("[task B] count = ");
+        kprint_uint_inline(count++);
+        kprint("\n");
+        scheduler_yield();
+        }
+    }
 
 void kernel_main(void) {
     /* Pages must be in place for any faults to get handled properly */
@@ -29,30 +74,20 @@ void kernel_main(void) {
     heap_init();
     kprint("Heap: ready\n");
 
-    /* Smoke test: allocate, free, re-allocate */
-    void *a = kmalloc(128);
-    void *b = kmalloc(64);
-    void *c = kmalloc(256);
-
-    kprint("[test] allocated a, b, c\n");
-    heap_dump();
-
-    kfree(b);
-    kprint("[test] freed b\n");
-
-    void *d = kmalloc(48);
-    kprint("[test] allocated d (should reuse b slot)\n");
-    heap_dump();
-
-    kfree(a); kfree(c); kfree(d);
-    kprint("[test] freed all: heap should be mostly coalesced\n");
-    heap_dump();
+    /* Init the round-robin scheduler */
+    scheduler_init();
+    task_create(task_a);
+    task_create(task_b);
 
     /* Unmask IRQs at the CPU */
     asm volatile("msr daifclr, #2");
     kprint("Interrupts enabled. Waiting for timer...\n");
 
-    /* Wait for Interrupts */
+    /* Start scheduler */
+    kprint("Starting scheduler...\n");
+    scheduler_start();
+
+    /* Wait for Interrupts - Never Reached */
     while (1)
         {
         asm volatile("wfi");

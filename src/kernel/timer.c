@@ -1,5 +1,6 @@
 #include "kernel/timer.h"
 #include "kernel/gic.h"
+#include "kernel/scheduler.h"
 #include "drivers/uart.h"
 
 /* Statics */
@@ -63,6 +64,9 @@ void timer_tick(void)
 
     /* Re-arm: write down countdown so timer fires again */
     asm volatile("msr cntp_tval_el0, %0" :: "r"(reload_ticks));
+
+    /* Preemptive context switch on every tick */
+    scheduler_tick();
     }
 
 uint64_t timer_get_ticks(void)
