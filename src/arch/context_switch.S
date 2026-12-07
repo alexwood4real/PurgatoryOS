@@ -1,5 +1,6 @@
 .section .text.context_switch
-.global _start
+.global context_switch
+.global start_first_task
 
 /*
 * void context_switch(cpu_context_t *old, cpu_context_t *new_ctx)

@@ -46,6 +46,4 @@ void scheduler_tick(void);
 void scheduler_start(void);
 void scheduler_init(void);
 
-void context_switch(cpu_context_t *old, cpu_context_t *new_ctx);
-
 #endif
